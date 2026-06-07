@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport", content="width=device-width, initial-scale=1.0">
+        <title>Space Invaders REMIXED!</title>
+        <link rel="stylesheet" href="space.css">
+        <link rel="icon" type="image/png" href="alien-magenta.png">
+    </head>
+    <body>
+        <section id="gameContainer"> 
+            <canvas id="board"></canvas>
+            <div id="startOverlay" class="overlay" style="display: none;"> 
+            <h1>Space Invaders</h1>
+             <div class="stamp-container">
+            <h2>REMIXED!</h2>
+            <p>Click the start game button to play</p>
+            <button id="startGameButton">Start Game</button>
+            <!-- Game Over Screen -->
+   <section id="gameOverScreen" style="display: none;">
+       <h3>GAME OVER</h3>
+       <button id="restartButton" onclick="restartGame()">Play Again?</button>
+   </section>  <!--  -->
+       <!-- <div id="winScreen" style="display: none;">
+           <h4> YOU WIN!</h4>
+          <button id="restartButton">Play Again?</button>
+       </div>
+    </section>  -->
+    </body>
+     <script src="space.js"></script>
+</html>
