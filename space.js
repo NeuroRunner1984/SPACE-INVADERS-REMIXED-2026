@@ -30,6 +30,13 @@ let ship = {
     height : shipHeight
 }
 
+let touchState = {
+    active: false,
+    startX: 0,
+    currentX: 0,
+    driftX: 0
+};
+
 let shipImg; 
 
 let shipVelocityX = tileSize; // ship moves one tile at a time
@@ -78,6 +85,17 @@ window.onload = function() {
     requestAnimationFrame(update);
 document.addEventListener("keydown", moveShip); 
 document.addEventListener("keyup", shoot); // keyup is tapped then released while keydown is held down
+
+board.addEventListener("touchstart", handleBoardTouchStart, { passive: false });
+board.addEventListener("touchmove", handleTouchMove, { passive: false });
+board.addEventListener("touchend", handleTouchEnd, { passive: false });
+board.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+
+board.addEventListener("pointerdown", handleBoardPointerDown);
+board.addEventListener("pointermove", handleTouchMove);
+board.addEventListener("pointerup", handleTouchEnd);
+board.addEventListener("pointerleave", handleTouchEnd);
+
 startOverlay.style.display = 'flex';
 board.style.display = 'block';
 startGameButton.addEventListener('click', startGame);
@@ -122,10 +140,10 @@ function restartGame() {
      // Add your game restart logic here
      document.getElementById('gameOverScreen').style.display = 'flex';
      document.getElementById('gameContainer').style.display = 'block';
-     
+      
      console.log("Game restarted!");
             // other game initialization logic
-
+ 
 //    if (gameOver) {
     // gameOverScreen();
         // gameOver = true;
@@ -134,7 +152,68 @@ function restartGame() {
     }
 // }
 
+function handleTouchStart(event) {
+   const point = event.touches ? event.touches[0] : event;
+   touchState.active = true;
+   touchState.startX = point.clientX;
+   touchState.currentX = point.clientX;
+   touchState.driftX = 0;
+   event.preventDefault();
+}
 
+function handleBoardTouchStart(event) {
+   handleTouchStart(event);
+   shoot({ code: "Space", type: "touchstart" });
+}
+
+function handleBoardPointerDown(event) {
+   if (event.pointerType !== "touch") return;
+   handleTouchStart(event);
+   shoot({ code: "Space", type: "pointerdown" });
+}
+
+function handleTouchMove(event) {
+   if (!touchState.active) return;
+
+   const point = event.touches ? event.touches[0] : event;
+   const deltaX = point.clientX - touchState.startX;
+   let nextShipX = ship.x + deltaX / 2;
+
+   if (nextShipX < 0) nextShipX = 0;
+   if (nextShipX + ship.width > board.width) nextShipX = board.width - ship.width;
+
+   ship.x = nextShipX;
+   touchState.currentX = point.clientX;
+   touchState.driftX = deltaX / 2; // Adjust the divisor to control sensitivity
+   touchState.startX = point.clientX;
+
+   event.preventDefault();
+}
+
+function handleTouchEnd(event) {
+   touchState.active = false;
+   touchState.driftX *= 0.7;
+
+   if (Math.abs(touchState.driftX) > 0.08) {
+       let driftStep = touchState.driftX;
+       let driftTimer = setInterval(() => {
+           ship.x += driftStep;
+           driftStep *= 0.08;
+
+           if (ship.x < 0) ship.x = 0;
+           if (ship.x + ship.width > board.width) ship.x = board.width - ship.width;
+
+           if (Math.abs(driftStep) < 0.08) {
+               clearInterval(driftTimer);
+               touchState.driftX = 0;
+           }
+       }, 16);
+   }
+
+   if (event) event.preventDefault();
+}
+ 
+ 
 function update() {    
     requestAnimationFrame(update); // Call update again on the next frame
 
@@ -276,25 +355,32 @@ function createAliens() {
    alienCount = alienArray.length;
 }
 
-function shoot(e) {
+function fireBullet() {
+   if (gameOver) {
+       return;
+   }
 
+   let bullet = {
+       x : ship.x + shipWidth*15/32,
+       y : ship.y, 
+       width : tileSize/10,
+       height : tileSize/2,
+       used: false
+   }
+   bulletArray.push(bullet);
+   shootSound.play();
+   shootSound.volume = 0.35;
+}
+
+function shoot(e) {
+ 
 if (gameOver) {
     // gameOver = true;
 return; 
 }
-
- if (e.code == "Space"){
-    //shoot 
-    let bullet = {
-        x : ship.x + shipWidth*15/32,
-        y : ship.y, 
-        width : tileSize/10,
-        height : tileSize/2,
-        used: false
-    }
-    bulletArray.push(bullet);
-    shootSound.play();
-    shootSound.volume = 0.35;
+ 
+ if (e.code == "Space" || e.type == "touchstart" || e.type == "pointerdown"){
+    fireBullet();
  }
 }
 
